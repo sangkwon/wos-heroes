@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WOS 영웅 목록</title>
+<style>
+:root{color-scheme:dark;--bg:#0f1722;--panel:#182335;--card:#1f2d44;--line:#2c3d5a;--text:#e8eef7;--mute:#8fa1bd;
+--squad:#f5b301;--squad-t:#2b1d00;--bear:#2fbf71;--bear-t:#04210f;--nobear:#3a4660;
+--inf:#4aa3ff;--lan:#ff7a59;--mar:#b58cff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 -apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line);padding:12px 16px}
+h1{font-size:18px;margin:0 0 8px}
+.count{color:var(--mute);font-weight:400;font-size:13px;margin-left:8px}
+.fg{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0}
+.fg>b{width:72px;color:var(--mute);font-size:12px;font-weight:600}
+.chip{border:1px solid var(--line);background:transparent;color:var(--text);padding:3px 10px;border-radius:999px;cursor:pointer;font-size:12px}
+.chip:hover{border-color:var(--mute)}
+.chip.on{background:#3b82f6;border-color:#3b82f6;color:#fff}
+.chip.on.squad{background:var(--squad);border-color:var(--squad);color:var(--squad-t)}
+.chip.on.bear{background:var(--bear);border-color:var(--bear);color:var(--bear-t)}
+#reset{margin-left:auto}
+main{padding:12px 16px 40px}
+.gen{display:flex;align-items:stretch;gap:12px;margin:10px 0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px}
+.gen-label{flex:0 0 64px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;font-size:20px;border-right:1px solid var(--line);padding-right:10px}
+.gen-label small{font-size:11px;color:var(--mute);font-weight:400}
+.row{flex:1;display:flex;flex-wrap:wrap;gap:10px}
+.card{position:relative;width:170px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.card.squad{border-color:var(--squad);box-shadow:0 0 0 1px var(--squad) inset}
+.card .pic{width:72px;height:72px;border-radius:10px;background:#0003;object-fit:cover}
+.card .tt{position:absolute;top:8px;left:8px;width:22px;height:22px;border-radius:50%;background:#000a;padding:3px}
+.card .name{font-weight:700;margin-top:2px;text-align:center}
+.card .en{font-size:11px;color:var(--mute);text-align:center}
+.stars{color:#ffc933;font-size:12px;letter-spacing:1px}
+.skill{font-size:12px;color:var(--mute);text-align:center;min-height:17px}
+.tags{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-top:2px}
+.tag{padding:2px 8px;border-radius:6px;font-size:11px;font-weight:700}
+.tag.squad{background:var(--squad);color:var(--squad-t)}
+.tag.bear{background:var(--bear);color:var(--bear-t)}
+.tag.no{background:var(--nobear);color:var(--mute);font-weight:500}
+.t-방{color:var(--inf)}.t-창{color:var(--lan)}.t-궁{color:var(--mar)}
+select{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:12px}
+.empty{text-align:center;color:var(--mute);padding:40px}
+@media(max-width:600px){.gen{flex-direction:column}.gen-label{flex:none;flex-direction:row;gap:8px;border-right:0;border-bottom:1px solid var(--line);padding:0 0 8px}.card{width:calc(50% - 5px)}.fg>b{width:100%}}
+</style>
+</head>
+<body>
+<header>
+  <h1>WOS 영웅 목록<span class="count" id="count"></span></h1>
+  <div class="fg"><b>세대</b><select id="f-gen"><option value="">전체</option></select></div>
+  <div class="fg"><b>병과</b><span id="f-type" class="fg"></span></div>
+  <div class="fg"><b>부대편성</b><span id="f-squad" class="fg"></span></div>
+  <div class="fg"><b>곰 집결장</b><span id="f-bear" class="fg"></span><button class="chip" id="reset">필터 초기화</button></div>
+</header>
+<main id="main"></main>
+<script>
+const IMG="https://wosheroes.com/icons/hero_headpic_";
+const TYPE_IMG={방:"https://wosheroes.com/troop-types/infantry.png",창:"https://wosheroes.com/troop-types/lancer.png",궁:"https://wosheroes.com/troop-types/marksman.png"};
+const TYPE_NAME={방:"방패병",창:"창병",궁:"궁병"};
+// [부대편성, 곰집결장, 병과, 이름, 영어, 세대, 성급, 원정스킬, 이미지ID]
+const RARE=new Set(["Eugene","Smith","Charlie","Cloris"]);
+const H=[
+["",0,"궁","엘리노어","Eleanor",17,4,"적방어력 -25",50064],
+["",0,"창","베르타","Bertha",17,1,"파괴력 25",50063],
+["",0,"방","에이단","Aiden",17,4,"방어력 50(확률40%)",50062],
+["",0,"방","시걸","Seigel",16,2,"HP 25",50059],
+["",0,"창","우르사","Ursar",16,3,"적공격력 -25",50060],
+[3,1,"궁","애슐린","Aisling",16,5,"피해 20",50061],
+["",0,"궁","비비카","Viveca",15,2,"공격력 25",50058],
+[4,1,"방","행크","Hank",15,4,"파괴력 25",50056],
+[5,1,"창","에스텔라","Estrella",15,5,"적방어력 -25",50057],
+["",0,"궁","카라","Cara",14,3,"적파괴력 -20",50055],
+[2,1,"창","도미니카","Dominic",14,4,"피해 20",50054],
+["",0,"방","앨리프","Elif",14,5,"적공격력 -25",50053],
+["",0,"궁","올카누스","Vulcanus",13,5,"적공격력감소 -20",50052],
+["",1,"창","플로라","Flora",13,4,"적피해 +50",50051],
+["",0,"방","기젤라","Gisela",13,4,"방어력 +30",50050],
+["",0,"궁","리지아","Ligeia",12,3,"적방어력 -10",50049],
+["",0,"창","가로얼","Karol",12,5,"받는피해 -20",50048],
+[6,1,"방","헤르보르","Hervor",12,4,"파괴력 25",50047],
+["",0,"궁","루퍼스","Rufus",11,3,"공격력 15",50046],
+["",0,"창","로이드","Lloyd",11,4,"적군파괴력 -12",50045],
+["",0,"방","엘레오노라","Eleonora",11,5,"HP 25",50044],
+[7,1,"궁","블랑쉬","Blanchette",10,5,"파괴력 25",50043],
+["",0,"창","프레야","Freya",10,4,"적공격력 -20",50042],
+["",0,"방","그레고리","Gregory",10,3,"공격력 12, 방어력 8",50041],
+["",0,"궁","쇠라","Xura",9,3,"받는피해 -16",50040],
+["",0,"창","프레드","Fred",9,5,"적파괴력 -20",50039],
+["",0,"방","마그누스","Magnus",9,3,"공격력 25",50038],
+["",0,"궁","헨드릭","Hendrik",8,4,"적방어력 -25",50036],
+["",0,"창","소냐","Sonya",8,3,"피해 20",50035],
+["",0,"방","가토","Gatot",8,5,"방어력 30",50034],
+["",1,"궁","브레들리","Bradley",7,4,"공격력 25",50033],
+["",0,"창","고든","Gordon",7,3,"창병피해 80(2라운드)",50015],
+["",0,"방","에디스","Edith",7,3,"",50032],
+["",0,"궁","웨인","Wayne",6,4,"피해 100(4라운드)",50031],
+["",0,"창","레니","Renee",6,4,"창병피해 200(2라운드)",50030],
+["",0,"방","무명","Wu Ming",6,4,"방패받는피해 -25, 받는스킬피해 -30",50019],
+["",0,"궁","그웬","Gwen",5,3,"피해 20",50026],
+["",0,"창","노라","Norah",5,4,"받는피해 -15, 피해 15",50025],
+["",0,"방","헥터","Hector",5,4,"받는피해 -50",50024],
+["",0,"궁","린","Lynn",4,4,"피해 50(확률40%)",50022],
+["",0,"창","레이나","Reina",4,3,"일반공격피해 +25",50014],
+["",0,"방","아모세","Ahmose",4,4,"",50023],
+["",0,"궁","그렉","Greg",3,4,"피해 40(확률20%)",50020],
+["",0,"창","미야","Mia",3,3,"피해 40(확률50%)",50016],
+["",0,"방","로건","Logan",3,3,"",50010],
+["",0,"궁","알론소","Alonso",2,3,"",50018],
+["",0,"창","필리","Philly",2,3,"",50013],
+["",0,"방","플린트","Flint",2,4,"",50021],
+["",0,"궁","진먼","Zinman",1,2,"",50017],
+["",0,"창","몰리","Molly",1,5,"",50012],
+["",0,"방","나탈리아","Natalia",1,1,"",50009],
+["",0,"방","제로니모","Jeronimo",1,0,"피해 25",50011],
+["",1,"창","제시","Jessie",0,5,"피해 25%",50007],
+["",1,"궁","서윤","Seo-yoon",0,5,"공격력 25%",50027],
+["",1,"궁","제셀","Jasser",0,5,"피해 25%",50028],
+["",0,"방","세르게이","Sergey",0,5,"받는피해 -20",50004],
+["",0,"창","패트릭","Patrick",0,5,"HP 25",50005],
+["",0,"궁","바히티","Bahiti",0,5,"받는피해 -20",50006],
+["",0,"궁","지나","Gina",0,5,"스태미나소모 -20",50008],
+["",0,"창","룸 보겐","Lumak Bokan",0,5,"적피해 -20",50029],
+["",0,"창","료유키","Ling Xue",0,5,"적공격력 -20",50037],
+["",0,"방","유진","Eugene",0,5,"",50000],
+["",0,"방","스미스","Smith",0,5,"",50001],
+["",0,"창","찰리","Charlie",0,5,"",50002],
+["",0,"궁","클로리스","Cloris",0,5,"",50003],
+].map(([sq,bear,type,name,en,gen,star,skill,img])=>({sq:sq===""?0:sq,bear:!!bear,type,name,en,gen,star,skill,img,grp:gen>0?String(gen):(RARE.has(en)?"레어":"에픽")}));
+
+const F={gen:"",type:new Set(),squad:new Set(),bear:new Set()};
+const gens=[...new Set(H.map(h=>h.grp))].sort((a,b)=>(+b||-1)-(+a||-1)||(a==="에픽"?-1:1));
+const gl=g=>+g?g+"세대":g;
+
+function chip(box,key,val,label,cls=""){
+  const b=document.createElement("button");
+  b.className="chip "+cls;b.textContent=label;
+  b.onclick=()=>{F[key].has(val)?F[key].delete(val):F[key].add(val);b.classList.toggle("on");render()};
+  b.dataset.k=key;document.getElementById(box).appendChild(b);
+}
+const gs=document.getElementById("f-gen");gens.forEach(g=>gs.add(new Option(gl(g),g)));gs.onchange=()=>{F.gen=gs.value;render()};
+["방","창","궁"].forEach(t=>chip("f-type","type",t,TYPE_NAME[t]));
+chip("f-squad","squad","no","미편성");
+chip("f-squad","squad","yes","편성","squad");
+chip("f-bear","bear","yes","가능","bear");
+chip("f-bear","bear","no","불가");
+document.getElementById("reset").onclick=()=>{F.gen="";gs.value="";["type","squad","bear"].forEach(k=>F[k].clear());document.querySelectorAll(".chip.on").forEach(c=>c.classList.remove("on"));render()};
+
+function pass(h){
+  if(F.gen&&F.gen!==h.grp)return false;
+  if(F.type.size&&!F.type.has(h.type))return false;
+  if(F.squad.size&&!F.squad.has(h.sq?"yes":"no"))return false;
+  if(F.bear.size&&!F.bear.has(h.bear?"yes":"no"))return false;
+  return true;
+}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function card(h){
+  return `<div class="card ${h.sq?"squad":""}">
+    <img class="tt" src="${TYPE_IMG[h.type]}" alt="${h.type}" title="${TYPE_NAME[h.type]}">
+    <img class="pic" loading="lazy" src="${IMG}${h.img}.png" alt="${esc(h.name)}" referrerpolicy="no-referrer">
+    <div class="name"><span class="t-${h.type}">●</span> ${esc(h.name)}</div>
+    <div class="en">${esc(h.en)}</div>
+    <div class="stars">${"★".repeat(h.star)}${"☆".repeat(Math.max(0,5-h.star))}</div>
+    <div class="skill">${esc(h.skill)}</div>
+    <div class="tags">
+      ${h.sq?`<span class="tag squad">부대${h.sq}</span>`:""}
+      ${h.bear?`<span class="tag bear">곰 집결장 ✓</span>`:`<span class="tag no">곰 ✗</span>`}
+    </div></div>`;
+}
+function render(){
+  const list=H.filter(pass);
+  document.getElementById("count").textContent=`${list.length} / ${H.length}명`;
+  const m=document.getElementById("main");
+  if(!list.length){m.innerHTML='<div class="empty">조건에 맞는 영웅이 없습니다.</div>';return}
+  m.innerHTML=gens.filter(g=>list.some(h=>h.grp===g)).map(g=>{
+    const hs=list.filter(h=>h.grp===g);
+    return `<section class="gen"><div class="gen-label">${+g?g+"<small>세대</small>":g}</div><div class="row">${hs.map(card).join("")}</div></section>`;
+  }).join("");
+}
+render();
+</script>
+</body>
+</html>
