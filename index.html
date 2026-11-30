@@ -40,6 +40,12 @@ main{padding:12px 16px 40px}
 .tag.bear{background:var(--bear);color:var(--bear-t)}
 .tag.no{background:var(--nobear);color:var(--mute);font-weight:500}
 .t-방{color:var(--inf)}.t-창{color:var(--lan)}.t-궁{color:var(--mar)}
+.dd{position:relative}
+.dd-btn{min-width:110px;text-align:left}
+.dd-menu{position:absolute;top:100%;left:0;margin-top:4px;z-index:10;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px;max-height:320px;overflow:auto;min-width:150px;box-shadow:0 8px 24px #0008}
+.dd-menu label{display:flex;align-items:center;gap:8px;padding:4px 8px;border-radius:6px;cursor:pointer;font-size:13px}
+.dd-menu label:hover{background:var(--card)}
+.dd-clear{width:100%;margin-bottom:4px;background:transparent;border:1px solid var(--line);color:var(--mute);border-radius:6px;padding:3px;cursor:pointer;font-size:12px}
 select{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:12px}
 .empty{text-align:center;color:var(--mute);padding:40px}
 @media(max-width:600px){.gen{flex-direction:column}.gen-label{flex:none;flex-direction:row;gap:8px;border-right:0;border-bottom:1px solid var(--line);padding:0 0 8px}.card{width:calc(50% - 5px)}.fg>b{width:100%}}
@@ -48,10 +54,10 @@ select{background:var(--card);color:var(--text);border:1px solid var(--line);bor
 <body>
 <header>
   <h1>WOS 영웅 목록<span class="count" id="count"></span></h1>
-  <div class="fg"><b>세대</b><select id="f-gen"><option value="">전체</option></select></div>
+  <div class="fg"><b>세대</b><div class="dd" id="f-gen"><button type="button" class="chip dd-btn" id="gen-btn">전체 ▾</button><div class="dd-menu" id="gen-menu" hidden><button type="button" class="dd-clear" id="gen-clear">전체 해제</button></div></div></div>
   <div class="fg"><b>병과</b><span id="f-type" class="fg"></span></div>
   <div class="fg"><b>부대편성</b><span id="f-squad" class="fg"></span></div>
-  <div class="fg"><b>곰 집결장</b><span id="f-bear" class="fg"></span><button class="chip" id="reset">필터 초기화</button></div>
+  <div class="fg"><b>곰집결원</b><span id="f-bear" class="fg"></span><button class="chip" id="reset">필터 초기화</button></div>
 </header>
 <main id="main"></main>
 <script>
@@ -69,12 +75,12 @@ const H=[
 [3,1,"궁","애슐린","Aisling",16,5,"피해 20",50061],
 ["",0,"궁","비비카","Viveca",15,2,"공격력 25",50058],
 [4,1,"방","행크","Hank",15,4,"파괴력 25",50056],
-[5,1,"창","에스텔라","Estrella",15,5,"적방어력 -25",50057],
+["",0,"창","에스텔라","Estrella",15,5,"적방어력 -25",50057],
 ["",0,"궁","카라","Cara",14,3,"적파괴력 -20",50055],
 [2,1,"창","도미니카","Dominic",14,4,"피해 20",50054],
 ["",0,"방","앨리프","Elif",14,5,"적공격력 -25",50053],
 ["",0,"궁","올카누스","Vulcanus",13,5,"적공격력감소 -20",50052],
-["",1,"창","플로라","Flora",13,4,"적피해 +50",50051],
+[5,1,"창","플로라","Flora",13,4,"적피해 +50",50051],
 ["",0,"방","기젤라","Gisela",13,4,"방어력 +30",50050],
 ["",0,"궁","리지아","Ligeia",12,3,"적방어력 -10",50049],
 ["",0,"창","가로얼","Karol",12,5,"받는피해 -20",50048],
@@ -128,7 +134,7 @@ const H=[
 ["",0,"궁","클로리스","Cloris",0,5,"",50003],
 ].map(([sq,bear,type,name,en,gen,star,skill,img])=>({sq:sq===""?0:sq,bear:!!bear,type,name,en,gen,star,skill,img,grp:gen>0?String(gen):(RARE.has(en)?"레어":"에픽")}));
 
-const F={gen:"",type:new Set(),squad:new Set(),bear:new Set()};
+const F={gen:new Set(),type:new Set(),squad:new Set(),bear:new Set()};
 const gens=[...new Set(H.map(h=>h.grp))].sort((a,b)=>(+b||-1)-(+a||-1)||(a==="에픽"?-1:1));
 const gl=g=>+g?g+"세대":g;
 
@@ -138,16 +144,22 @@ function chip(box,key,val,label,cls=""){
   b.onclick=()=>{F[key].has(val)?F[key].delete(val):F[key].add(val);b.classList.toggle("on");render()};
   b.dataset.k=key;document.getElementById(box).appendChild(b);
 }
-const gs=document.getElementById("f-gen");gens.forEach(g=>gs.add(new Option(gl(g),g)));gs.onchange=()=>{F.gen=gs.value;render()};
+const gBtn=document.getElementById("gen-btn"),gMenu=document.getElementById("gen-menu");
+function genLabel(){const sel=gens.filter(g=>F.gen.has(g));if(!sel.length)return"전체 ▾";const t=sel.slice(0,2).map(g=>+g?g:g).join(", ");return "세대: "+t+(sel.length>2?" 외 "+(sel.length-2):"")+" ▾"}
+gens.forEach(g=>{const l=document.createElement("label");const c=document.createElement("input");c.type="checkbox";c.value=g;c.onchange=()=>{c.checked?F.gen.add(g):F.gen.delete(g);gBtn.textContent=genLabel();gBtn.classList.toggle("on",F.gen.size>0);render()};l.append(c,gl(g));gMenu.appendChild(l)});
+function clearGen(){F.gen.clear();gMenu.querySelectorAll("input").forEach(c=>c.checked=false);gBtn.textContent=genLabel();gBtn.classList.remove("on")}
+document.getElementById("gen-clear").onclick=()=>{clearGen();render()};
+gBtn.onclick=e=>{e.stopPropagation();gMenu.hidden=!gMenu.hidden};
+document.addEventListener("click",e=>{if(!document.getElementById("f-gen").contains(e.target))gMenu.hidden=true});
 ["방","창","궁"].forEach(t=>chip("f-type","type",t,TYPE_NAME[t]));
 chip("f-squad","squad","no","미편성");
 chip("f-squad","squad","yes","편성","squad");
 chip("f-bear","bear","yes","가능","bear");
 chip("f-bear","bear","no","불가");
-document.getElementById("reset").onclick=()=>{F.gen="";gs.value="";["type","squad","bear"].forEach(k=>F[k].clear());document.querySelectorAll(".chip.on").forEach(c=>c.classList.remove("on"));render()};
+document.getElementById("reset").onclick=()=>{clearGen();["type","squad","bear"].forEach(k=>F[k].clear());document.querySelectorAll(".chip.on").forEach(c=>c.classList.remove("on"));render()};
 
 function pass(h){
-  if(F.gen&&F.gen!==h.grp)return false;
+  if(F.gen.size&&!F.gen.has(h.grp))return false;
   if(F.type.size&&!F.type.has(h.type))return false;
   if(F.squad.size&&!F.squad.has(h.sq?"yes":"no"))return false;
   if(F.bear.size&&!F.bear.has(h.bear?"yes":"no"))return false;
@@ -164,7 +176,7 @@ function card(h){
     <div class="skill">${esc(h.skill)}</div>
     <div class="tags">
       ${h.sq?`<span class="tag squad">부대${h.sq}</span>`:""}
-      ${h.bear?`<span class="tag bear">곰 집결장 ✓</span>`:""}
+      ${h.bear?`<span class="tag bear">곰집결원 ✓</span>`:""}
     </div></div>`;
 }
 function render(){
