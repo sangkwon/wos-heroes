@@ -28,6 +28,8 @@ main{padding:12px 16px 40px}
 .row{flex:1;display:flex;flex-wrap:wrap;gap:10px}
 .card{position:relative;width:170px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:4px}
 .card.squad{border-color:var(--squad);box-shadow:0 0 0 1px var(--squad) inset}
+.card .chk{position:absolute;top:8px;right:8px;width:20px;height:20px;margin:0;cursor:pointer;accent-color:#3b82f6}
+.card.done{opacity:.55}
 .card .pic{width:72px;height:72px;border-radius:10px;background:#0003;object-fit:cover}
 .card .tt{position:absolute;top:8px;left:8px;width:22px;height:22px;border-radius:50%;background:#000a;padding:3px}
 .card .name{font-weight:700;margin-top:2px;text-align:center}
@@ -166,8 +168,20 @@ function pass(h){
   return true;
 }
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+// 카드 체크 상태 (이 브라우저에만 저장, 다른 데이터와 무관)
+const CK="wos-heroes-checked";
+let checked=new Set();
+try{checked=new Set(JSON.parse(localStorage.getItem(CK)||"[]"))}catch(e){}
+function saveChecked(){try{localStorage.setItem(CK,JSON.stringify([...checked]))}catch(e){}}
+document.getElementById("main").addEventListener("change",e=>{
+  const c=e.target.closest(".chk");if(!c)return;
+  c.checked?checked.add(c.dataset.id):checked.delete(c.dataset.id);
+  c.closest(".card").classList.toggle("done",c.checked);saveChecked();
+});
 function card(h){
-  return `<div class="card ${h.sq?"squad":""}">
+  const on=checked.has(h.en);
+  return `<div class="card ${h.sq?"squad":""} ${on?"done":""}">
+    <input type="checkbox" class="chk" data-id="${esc(h.en)}" ${on?"checked":""} aria-label="${esc(h.name)} 체크">
     <img class="tt" src="${TYPE_IMG[h.type]}" alt="${h.type}" title="${TYPE_NAME[h.type]}">
     <img class="pic" loading="lazy" src="${IMG}${h.img}.png" alt="${esc(h.name)}" referrerpolicy="no-referrer">
     <div class="name"><span class="t-${h.type}">●</span> ${esc(h.name)}</div>
