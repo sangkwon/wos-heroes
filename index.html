@@ -21,11 +21,11 @@ h1{font-size:18px;margin:0 0 8px}
 .chip.on.squad{background:var(--squad);border-color:var(--squad);color:var(--squad-t)}
 .chip.on.bear{background:var(--bear);border-color:var(--bear);color:var(--bear-t)}
 .actions{margin-left:auto;display:flex;gap:6px}
-main{padding:12px 16px 40px}
-.gen{display:flex;align-items:stretch;gap:12px;margin:10px 0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px}
-.gen-label{flex:0 0 64px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;font-size:20px;border-right:1px solid var(--line);padding-right:10px}
+main{padding:12px 16px 40px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:stretch}
+.gen{display:flex;align-items:stretch;gap:12px;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px}
+.gen-label{flex:0 0 48px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;font-size:20px;border-right:1px solid var(--line);padding-right:10px}
 .gen-label small{font-size:11px;color:var(--mute);font-weight:400}
-.row{flex:1;display:flex;flex-wrap:wrap;gap:10px}
+.row{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:10px;align-content:flex-start}
 .card{position:relative;width:170px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:4px}
 .card.squad{border-color:var(--squad);box-shadow:0 0 0 1px var(--squad) inset}
 .card .chk-hit{position:absolute;top:0;right:0;z-index:2;padding:8px 8px 12px 12px;cursor:pointer;line-height:0}
@@ -53,8 +53,11 @@ main{padding:12px 16px 40px}
 .dd-menu label:hover{background:var(--card)}
 .dd-clear{width:100%;margin-bottom:4px;background:transparent;border:1px solid var(--line);color:var(--mute);border-radius:6px;padding:3px;cursor:pointer;font-size:12px}
 select{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:12px}
+.wide,.empty{grid-column:1/-1}
+.gen:not(.wide) .card{flex:1 1 0;width:auto;min-width:104px;max-width:200px}
 .empty{text-align:center;color:var(--mute);padding:40px}
-@media(max-width:600px){.gen{flex-direction:column}.gen-label{flex:none;flex-direction:row;gap:8px;border-right:0;border-bottom:1px solid var(--line);padding:0 0 8px}.card{width:calc(50% - 5px)}.fg>b{width:100%}}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.gen:not(.wide) .card{flex:0 0 calc(50% - 5px)}.gen{flex-direction:column}.gen-label{flex:none;flex-direction:row;gap:8px;border-right:0;border-bottom:1px solid var(--line);padding:0 0 8px}.card{width:calc(50% - 5px)}.fg>b{width:100%}}
 </style>
 </head>
 <body>
@@ -217,7 +220,7 @@ function render(){
   if(!list.length){m.innerHTML='<div class="empty">조건에 맞는 영웅이 없습니다.</div>';return}
   m.innerHTML=gens.filter(g=>list.some(h=>h.grp===g)).map(g=>{
     const hs=list.filter(h=>h.grp===g);
-    return `<section class="gen"><div class="gen-label">${+g?g+"<small>세대</small>":g}</div><div class="row">${hs.map(card).join("")}</div></section>`;
+    return `<section class="gen ${+g?"":"wide"}"><div class="gen-label">${+g?g+"<small>세대</small>":g}</div><div class="row">${hs.map(card).join("")}</div></section>`;
   }).join("");
 }
 render();
