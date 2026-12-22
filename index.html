@@ -28,7 +28,11 @@ main{padding:12px 16px 40px}
 .row{flex:1;display:flex;flex-wrap:wrap;gap:10px}
 .card{position:relative;width:170px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:4px}
 .card.squad{border-color:var(--squad);box-shadow:0 0 0 1px var(--squad) inset}
-.card .chk{position:absolute;top:8px;right:8px;width:20px;height:20px;margin:0;cursor:pointer;accent-color:#3b82f6}
+.card .chk-hit{position:absolute;top:0;right:0;z-index:2;padding:8px 8px 12px 12px;cursor:pointer;line-height:0}
+.card .chk{width:20px;height:20px;margin:0;cursor:pointer;accent-color:#3b82f6}
+.card .go{position:absolute;inset:0;z-index:1;border-radius:10px}
+.card:hover{border-color:var(--mute)}
+.card.squad:hover{border-color:var(--squad)}
 .card.done{opacity:.55}
 .card .pic{width:72px;height:72px;border-radius:10px;background:#0003;object-fit:cover}
 .card .tt{position:absolute;top:8px;left:8px;width:22px;height:22px;border-radius:50%;background:#000a;padding:3px}
@@ -69,9 +73,9 @@ const TYPE_NAME={방:"방패병",창:"창병",궁:"궁병"};
 // [부대편성, 곰집결장, 병과, 이름, 영어, 세대, 성급, 원정스킬, 이미지ID]
 const RARE=new Set(["Eugene","Smith","Charlie","Cloris"]);
 const H=[
-["",0,"궁","아이샤","Aisha",18,0,"받는피해 -25","https://whiteoutsurvival.pl/wp-content/uploads/2026/10/aisha-icon.jpg"],
+["",0,"궁","아이시아","Aisha",18,0,"받는피해 -25","https://whiteoutsurvival.pl/wp-content/uploads/2026/10/aisha-icon.jpg"],
 ["",0,"창","니콜라","Nikola",18,0,"적공격력 -25","https://whiteoutsurvival.pl/wp-content/uploads/2026/10/nikola-icon.jpg"],
-["",0,"방","조던","Jordan",18,0,"HP 25","https://whiteoutsurvival.pl/wp-content/uploads/2026/10/jordan-icon.jpg"],
+["",0,"방","요툰","Jordan",18,0,"HP 25","https://whiteoutsurvival.pl/wp-content/uploads/2026/10/jordan-icon.jpg"],
 ["",0,"궁","엘리노어","Eleanor",17,4,"적방어력 -25",50064],
 ["",0,"창","베르타","Bertha",17,2,"파괴력 25",50063],
 ["",0,"방","에이단","Aiden",17,4,"방어력 50(확률40%)",50062],
@@ -185,10 +189,16 @@ document.getElementById("clear-checks").onclick=()=>{
   if(!checked.size||!confirm(`체크된 영웅 ${checked.size}명을 모두 해제할까요?`))return;
   checked.clear();saveChecked();render();
 };
+// 영웅 상세 페이지. 18세대는 wosheroes.com에 아직 없어 다른 사이트로 연결
+function heroUrl(h){
+  const slug=h.en.toLowerCase().replace(/ /g,"-");
+  return h.gen===18?`https://whiteoutsurvival.pl/hero/${slug}/`:`https://wosheroes.com/heroes/${slug}/`;
+}
 function card(h){
   const on=checked.has(h.en);
   return `<div class="card ${h.sq?"squad":""} ${on?"done":""}">
-    <input type="checkbox" class="chk" data-id="${esc(h.en)}" ${on?"checked":""} aria-label="${esc(h.name)} 체크">
+    <a class="go" href="${heroUrl(h)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(h.name)} 상세 정보"></a>
+    <label class="chk-hit"><input type="checkbox" class="chk" data-id="${esc(h.en)}" ${on?"checked":""} aria-label="${esc(h.name)} 체크"></label>
     <img class="tt" src="${TYPE_IMG[h.type]}" alt="${h.type}" title="${TYPE_NAME[h.type]}">
     <img class="pic" loading="lazy" src="${typeof h.img==="string"?h.img:IMG+h.img+".png"}" alt="${esc(h.name)}" referrerpolicy="no-referrer">
     <div class="name"><span class="t-${h.type}">●</span> ${esc(h.name)}</div>
