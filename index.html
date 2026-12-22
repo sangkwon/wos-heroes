@@ -69,6 +69,9 @@ const TYPE_NAME={방:"방패병",창:"창병",궁:"궁병"};
 // [부대편성, 곰집결장, 병과, 이름, 영어, 세대, 성급, 원정스킬, 이미지ID]
 const RARE=new Set(["Eugene","Smith","Charlie","Cloris"]);
 const H=[
+["",0,"궁","아이샤","Aisha",18,0,"받는피해 -25","https://whiteoutsurvival.pl/wp-content/uploads/2026/10/aisha-icon.jpg"],
+["",0,"창","니콜라","Nikola",18,0,"적공격력 -25","https://whiteoutsurvival.pl/wp-content/uploads/2026/10/nikola-icon.jpg"],
+["",0,"방","조던","Jordan",18,0,"HP 25","https://whiteoutsurvival.pl/wp-content/uploads/2026/10/jordan-icon.jpg"],
 ["",0,"궁","엘리노어","Eleanor",17,4,"적방어력 -25",50064],
 ["",0,"창","베르타","Bertha",17,2,"파괴력 25",50063],
 ["",0,"방","에이단","Aiden",17,4,"방어력 50(확률40%)",50062],
@@ -187,7 +190,7 @@ function card(h){
   return `<div class="card ${h.sq?"squad":""} ${on?"done":""}">
     <input type="checkbox" class="chk" data-id="${esc(h.en)}" ${on?"checked":""} aria-label="${esc(h.name)} 체크">
     <img class="tt" src="${TYPE_IMG[h.type]}" alt="${h.type}" title="${TYPE_NAME[h.type]}">
-    <img class="pic" loading="lazy" src="${IMG}${h.img}.png" alt="${esc(h.name)}" referrerpolicy="no-referrer">
+    <img class="pic" loading="lazy" src="${typeof h.img==="string"?h.img:IMG+h.img+".png"}" alt="${esc(h.name)}" referrerpolicy="no-referrer">
     <div class="name"><span class="t-${h.type}">●</span> ${esc(h.name)}</div>
     <div class="en">${esc(h.en)}</div>
     <div class="stars">${"★".repeat(h.star)}${"☆".repeat(Math.max(0,5-h.star))}</div>
